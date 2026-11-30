@@ -89,6 +89,38 @@ public class StudySecurityTest {
   }
 
   @Test
+  public void authorizeReadAll_grantsWhenUserCanReadEveryStudy() {
+    val authentication = userAuthentication(false, List.of("OTHER"), List.of(STUDY_ID));
+
+    assertThat(studySecurity.authorizeReadAll(authentication, List.of(STUDY_ID, "OTHER"))).isTrue();
+  }
+
+  @Test
+  public void authorizeReadAll_deniesWhenUserCannotReadOneStudy() {
+    val authentication = userAuthentication(false, List.of(), List.of(STUDY_ID));
+
+    assertThat(studySecurity.authorizeReadAll(authentication, List.of(STUDY_ID, "OTHER")))
+        .isFalse();
+  }
+
+  @Test
+  public void authorizeReadAll_grantsServiceAndAdmin() {
+    val studies = List.of(STUDY_ID, "OTHER");
+
+    assertThat(studySecurity.authorizeReadAll(serviceAuthentication(), studies)).isTrue();
+    assertThat(
+            studySecurity.authorizeReadAll(userAuthentication(true, List.of(), List.of()), studies))
+        .isTrue();
+  }
+
+  @Test
+  public void authorizeReadAll_grantsEmptyStudyList() {
+    val authentication = userAuthentication(false, List.of(), List.of());
+
+    assertThat(studySecurity.authorizeReadAll(authentication, List.of())).isTrue();
+  }
+
+  @Test
   public void userWithoutStudy_cannotReadOrWrite() {
     val authentication = userAuthentication(false, List.of("OTHER"), List.of("OTHER"));
 
