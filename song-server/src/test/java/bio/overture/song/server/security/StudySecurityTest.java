@@ -158,6 +158,28 @@ public class StudySecurityTest {
   }
 
   @Test
+  public void restrictedFields_visibleToEditorAdminAndService() {
+    assertThat(
+            studySecurity.canViewRestrictedAnalysisFields(
+                userAuthentication(false, List.of(STUDY_ID), List.of()), STUDY_ID))
+        .isTrue();
+    assertThat(
+            studySecurity.canViewRestrictedAnalysisFields(
+                userAuthentication(true, List.of(), List.of()), STUDY_ID))
+        .isTrue();
+    assertThat(studySecurity.canViewRestrictedAnalysisFields(serviceAuthentication(), STUDY_ID))
+        .isTrue();
+  }
+
+  @Test
+  public void restrictedFields_hiddenFromReadOnlyUser() {
+    val authentication = userAuthentication(false, List.of("OTHER"), List.of(STUDY_ID));
+
+    assertThat(studySecurity.canViewRestrictedAnalysisFields(authentication, STUDY_ID)).isFalse();
+    assertThat(studySecurity.canViewRestrictedAnalysisFields(authentication, "OTHER")).isTrue();
+  }
+
+  @Test
   public void userWithoutStudy_cannotReadOrWrite() {
     val authentication = userAuthentication(false, List.of("OTHER"), List.of("OTHER"));
 
