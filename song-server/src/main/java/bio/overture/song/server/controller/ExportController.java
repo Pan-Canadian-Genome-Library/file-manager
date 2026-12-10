@@ -24,7 +24,6 @@ import io.swagger.annotations.ApiParam;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,12 +49,11 @@ public class ExportController {
   }
 
   /**
-   * The analyses may belong to several studies, which are only known once they are loaded, so the
-   * read check runs on the result: the request is denied unless the caller can read every study in
-   * it.
+   * The analyses may belong to several studies. Those studies are looked up before any analysis is
+   * loaded, and the request is denied unless the caller can read every one of them.
    */
   @ApiOperation(value = "ExportAnalysis", notes = "Exports the payload for a list of analysisIds")
-  @PostAuthorize("@studySecurity.authorizeReadAll(authentication, returnObject.![studyId])")
+  @PreAuthorize("@studySecurity.authorizeReadAnalyses(authentication, #analysisIds)")
   @GetMapping(value = "/analysis/{analysisIds}")
   @ResponseBody
   public List<ExportedPayload> exportAnalysis(

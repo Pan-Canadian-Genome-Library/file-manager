@@ -22,6 +22,7 @@ import static bio.overture.song.server.utils.Scopes.extractGrantedScopesFromRpt;
 import bio.overture.song.server.security.authz.AuthZAuthorizationService;
 import bio.overture.song.server.security.authz.AuthZServiceTokenAuthentication;
 import bio.overture.song.server.security.authz.AuthZUserTokenAuthentication;
+import bio.overture.song.server.service.analysis.AnalysisService;
 import bio.overture.song.server.service.auth.KeycloakAuthorizationService;
 import java.util.Collection;
 import java.util.Set;
@@ -43,6 +44,8 @@ public class StudySecurity {
   @Autowired private KeycloakAuthorizationService keycloakAuthorizationService;
 
   @Autowired private AuthZAuthorizationService authZAuthorizationService;
+
+  @Autowired private AnalysisService analysisService;
 
   /**
    * Checks whether the request may read data in a study. The result is logged at INFO level with
@@ -84,14 +87,27 @@ public class StudySecurity {
 
   /**
    * Checks whether the request may read data in every one of the given studies, using {@link
-   * #authorizeRead} for each. Used when the studies are only known after the data is loaded, such
-   * as exporting a list of analyses that may span several studies.
+   * #authorizeRead} for each. Used when one request reads data from several studies, such as
+   * exporting a list of analyses.
    *
-   * <p>Returns true for an empty collection: there is no study data to protect.</p>
+   * <p>Returns true for an empty collection: there is no study data to protect.
    */
   public boolean authorizeReadAll(
       @NonNull Authentication authentication, @NonNull Collection<String> studyIds) {
     return studyIds.stream().distinct().allMatch(studyId -> authorizeRead(authentication, studyId));
+  }
+
+  /**
+   * Checks whether the request may read every one of the given analyses, before any of them is
+   * loaded. Looks up only the studies the analyses belong to and checks them with {@link
+   * #authorizeReadAll}.
+   *
+   * <p>Ids that do not exist are not checked here: loading them afterwards fails with not found, as
+   * it did before this check existed.
+   */
+  public boolean authorizeReadAnalyses(
+      @NonNull Authentication authentication, @NonNull Collection<String> analysisIds) {
+    return authorizeReadAll(authentication, analysisService.getStudyIds(analysisIds));
   }
 
   /**
