@@ -133,9 +133,9 @@ public class AuthZRestClient {
    * <p>Returns:
    *
    * <ul>
-   *   <li>true - AuthZ responded 200 with `{ "result": true }`
-   *   <li>false - AuthZ responded 200 with `{ "result": false }`, or 403 because it does not know
-   *       the service ID
+   *   <li>true - AuthZ responded with a 2xx status and `{ "result": true }`
+   *   <li>false - AuthZ responded with a 2xx status and `{ "result": false }`, or 403 because it
+   *       does not know the service ID
    * </ul>
    *
    * @throws AuthZServiceVerificationException when AuthZ cannot be reached, responds with any other
@@ -185,13 +185,15 @@ public class AuthZRestClient {
     log.debug("Verify Service Token. Response code: {} - body: {}", response.getStatusCode(), body);
 
     val result = readVerificationResult(body);
-    if (response.getStatusCode() != HttpStatus.OK || result.isEmpty()) {
+    if (!response.getStatusCode().is2xxSuccessful() || result.isEmpty()) {
       log.error(
           "Verify Service Token. Unexpected response from AuthZ. Response code: {} - body: {}",
           response.getStatusCode(),
           body);
       throw new AuthZServiceVerificationException(
-          "AuthZ responded to service token verification without a boolean result");
+          "AuthZ responded to service token verification with status "
+              + response.getStatusCode()
+              + " and no usable boolean result");
     }
     return result.get();
   }
