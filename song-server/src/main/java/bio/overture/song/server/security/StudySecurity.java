@@ -141,6 +141,46 @@ public class StudySecurity {
     return logStudyAccess("write", studyId, authentication, decision);
   }
 
+  /**
+   * Checks whether the requester may see analysis fields that are hidden from read-only users, such
+   * as `submitter_experiment_id`. This is not an access check: the request has already been allowed
+   * to read the study, so the result is logged at DEBUG level only.
+   *
+   * <p>With the pcglauthz provider, this is true for:
+   *
+   * <ul>
+   *   <li>a verified service
+   *   <li>a user who can edit the study, per {@link AuthZAuthorizationService#checkEditStudy} (this
+   *       includes data admins)
+   * </ul>
+   *
+   * <p>Other providers do not distinguish read from write access, so this is always true for them.
+   */
+  public boolean canViewRestrictedAnalysisFields(
+      @NonNull Authentication authentication, @NonNull final String studyId) {
+    if (!"pcglauthz".equalsIgnoreCase(provider)) {
+      return true;
+    }
+
+    AccessDecision decision;
+    if (authentication instanceof AuthZServiceTokenAuthentication) {
+      decision = AccessDecision.grant("verified service");
+    } else if (authentication instanceof AuthZUserTokenAuthentication) {
+      val claims = ((AuthZUserTokenAuthentication) authentication).getUserClaims();
+      decision = authZAuthorizationService.checkEditStudy(claims, studyId);
+    } else {
+      decision = unsupportedAuthentication(authentication);
+    }
+
+    log.debug(
+        "Restricted analysis fields {} - studyId={} {} reason={}",
+        decision.isGranted() ? "visible" : "hidden",
+        studyId,
+        Requester.describe(authentication),
+        decision.getReason());
+    return decision.isGranted();
+  }
+
   private static AccessDecision unsupportedAuthentication(Authentication authentication) {
     return AccessDecision.deny(
         "unsupported authentication type " + authentication.getClass().getSimpleName());
