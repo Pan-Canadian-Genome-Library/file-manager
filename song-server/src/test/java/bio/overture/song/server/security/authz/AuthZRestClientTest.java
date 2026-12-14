@@ -78,6 +78,21 @@ public class AuthZRestClientTest {
   }
 
   @Test
+  public void verifyServiceToken_non200SuccessStatus_returnsResult() {
+    stubVerifyResponse(VERIFY_PATH, 202, "{\"result\": true}");
+
+    assertThat(verify(SERVICE_ID)).isTrue();
+  }
+
+  @Test
+  public void verifyServiceToken_redirectStatus_throws() {
+    stubVerifyResponse(VERIFY_PATH, 302, "{\"result\": true}");
+
+    assertThatThrownBy(() -> verify(SERVICE_ID))
+        .isInstanceOf(AuthZServiceVerificationException.class);
+  }
+
+  @Test
   public void verifyServiceToken_forbidden_returnsFalse() {
     stubVerifyResponse(VERIFY_PATH, 403, "{\"error\": \"Service indexer does not exist\"}");
 
