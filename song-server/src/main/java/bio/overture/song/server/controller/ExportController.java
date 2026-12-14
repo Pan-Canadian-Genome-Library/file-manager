@@ -49,8 +49,8 @@ public class ExportController {
   }
 
   /**
-   * The analyses may belong to several studies. Those studies are looked up before any analysis is
-   * loaded, and the request is denied unless the caller can read every one of them.
+   * Requires read access to every study the requested analyses belong to. Analysis ids that do not
+   * exist are not part of the access check.
    */
   @ApiOperation(value = "ExportAnalysis", notes = "Exports the payload for a list of analysisIds")
   @PreAuthorize("@studySecurity.authorizeReadAnalyses(authentication, #analysisIds)")

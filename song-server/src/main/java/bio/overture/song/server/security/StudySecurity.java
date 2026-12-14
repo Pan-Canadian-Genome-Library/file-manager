@@ -98,12 +98,11 @@ public class StudySecurity {
   }
 
   /**
-   * Checks whether the request may read every one of the given analyses, before any of them is
-   * loaded. Looks up only the studies the analyses belong to and checks them with {@link
-   * #authorizeReadAll}.
+   * Checks whether the request may read every one of the given analyses, without loading them.
+   * Access is checked with {@link #authorizeReadAll} against the studies the analyses belong to.
    *
-   * <p>Ids that do not exist are not checked here: loading them afterwards fails with not found, as
-   * it did before this check existed.
+   * <p>Ids that do not exist are ignored and never cause a denial. Returns true when none of the
+   * ids exist.
    */
   public boolean authorizeReadAnalyses(
       @NonNull Authentication authentication, @NonNull Collection<String> analysisIds) {
