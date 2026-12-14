@@ -180,6 +180,18 @@ public class StudySecurity {
     return decision.isGranted();
   }
 
+  /** Service Token and Data Admins can view restricted analysis fields in all studies. */
+  public boolean canViewRestrictedAnalysisFieldsInAllStudies(Authentication authentication) {
+    if (!"pcglauthz".equalsIgnoreCase(provider)) {
+      return true;
+    }
+    if (authentication instanceof AuthZServiceTokenAuthentication) {
+      return true;
+    }
+    return authentication instanceof AuthZUserTokenAuthentication
+        && ((AuthZUserTokenAuthentication) authentication).getUserClaims().isDataAdmin();
+  }
+
   private static AccessDecision unsupportedAuthentication(Authentication authentication) {
     return AccessDecision.deny(
         "unsupported authentication type " + authentication.getClass().getSimpleName());

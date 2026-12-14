@@ -180,6 +180,38 @@ public class StudySecurityTest {
   }
 
   @Test
+  public void restrictedFieldsInAllStudies_onlyForServiceAndAdmin() {
+    assertThat(studySecurity.canViewRestrictedAnalysisFieldsInAllStudies(serviceAuthentication()))
+        .isTrue();
+    assertThat(
+            studySecurity.canViewRestrictedAnalysisFieldsInAllStudies(
+                userAuthentication(true, List.of(), List.of())))
+        .isTrue();
+    assertThat(
+            studySecurity.canViewRestrictedAnalysisFieldsInAllStudies(
+                userAuthentication(false, List.of(STUDY_ID), List.of())))
+        .isFalse();
+    assertThat(studySecurity.canViewRestrictedAnalysisFieldsInAllStudies(null)).isFalse();
+  }
+
+  @Test
+  public void restrictedFieldsInAllStudies_otherProviderAlwaysVisible() {
+    val otherProvider =
+        StudySecurity.builder()
+            .studyPrefix("STUDY.")
+            .studySuffix(".WRITE")
+            .systemScope("song.WRITE")
+            .provider("keycloak")
+            .build();
+
+    assertThat(otherProvider.canViewRestrictedAnalysisFieldsInAllStudies(null)).isTrue();
+    assertThat(
+            otherProvider.canViewRestrictedAnalysisFields(
+                userAuthentication(false, List.of(), List.of(STUDY_ID)), STUDY_ID))
+        .isTrue();
+  }
+
+  @Test
   public void userWithoutStudy_cannotReadOrWrite() {
     val authentication = userAuthentication(false, List.of("OTHER"), List.of("OTHER"));
 

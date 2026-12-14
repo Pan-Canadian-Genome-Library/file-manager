@@ -61,6 +61,11 @@ public class RestrictedAnalysisFieldsAdvice implements ResponseBodyAdvice<Object
     }
 
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication != null
+        && studySecurity.canViewRestrictedAnalysisFieldsInAllStudies(authentication)) {
+      return body;
+    }
+
     JsonNode tree = objectMapper.valueToTree(body);
     boolean removed =
         RestrictedAnalysisFields.redact(tree, canViewStudy(studySecurity, authentication));
