@@ -141,19 +141,17 @@ public class StudySecurity {
   }
 
   /**
-   * Checks whether the requester may see analysis fields that are hidden from read-only users, such
-   * as `submitter_experiment_id`. This is not an access check: the request has already been allowed
-   * to read the study, so the result is logged at DEBUG level only.
+   * Checks whether the requester may see restricted analysis fields in a study. The result is
+   * logged at DEBUG level with the requester, study, and reason.
    *
    * <p>With the pcglauthz provider, this is true for:
    *
    * <ul>
    *   <li>a verified service
-   *   <li>a user who can edit the study, per {@link AuthZAuthorizationService#checkEditStudy} (this
-   *       includes data admins)
+   *   <li>a user for whom {@link AuthZAuthorizationService#checkEditStudy} grants the study
    * </ul>
    *
-   * <p>Other providers do not distinguish read from write access, so this is always true for them.
+   * <p>It is false for any other authentication type. With any other provider, it is always true.
    */
   public boolean canViewRestrictedAnalysisFields(
       @NonNull Authentication authentication, @NonNull final String studyId) {
@@ -180,7 +178,13 @@ public class StudySecurity {
     return decision.isGranted();
   }
 
-  /** Service Token and Data Admins can view restricted analysis fields in all studies. */
+  /**
+   * Checks whether the requester may see restricted analysis fields in every study, without naming
+   * one. Nothing is logged.
+   *
+   * <p>With the pcglauthz provider, this is true for a verified service or a user whose claims mark
+   * them as a data admin, and false otherwise. With any other provider, it is always true.
+   */
   public boolean canViewRestrictedAnalysisFieldsInAllStudies(Authentication authentication) {
     if (!"pcglauthz".equalsIgnoreCase(provider)) {
       return true;

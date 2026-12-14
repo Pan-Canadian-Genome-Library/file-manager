@@ -21,12 +21,11 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 /**
- * Hides {@link RestrictedAnalysisFields#FIELD_NAMES} in analysis and export responses from
- * requesters who can read but not edit the analysis' study.
+ * Runs {@link RestrictedAnalysisFields#redact} on the JSON bodies of {@link AnalysisController} and
+ * {@link ExportController} responses, asking {@link StudySecurity#canViewRestrictedAnalysisFields}
+ * for each study.
  *
- * <p>Who may see the fields is decided per study by {@link
- * StudySecurity#canViewRestrictedAnalysisFields}. When security is disabled (no {@link
- * StudySecurity} bean), responses are returned unchanged.
+ * <p>Returns the body unchanged when there is no {@link StudySecurity} bean.
  */
 @ControllerAdvice(assignableTypes = {AnalysisController.class, ExportController.class})
 public class RestrictedAnalysisFieldsAdvice implements ResponseBodyAdvice<Object> {
@@ -70,14 +69,13 @@ public class RestrictedAnalysisFieldsAdvice implements ResponseBodyAdvice<Object
     boolean removed =
         RestrictedAnalysisFields.redact(tree, canViewStudy(studySecurity, authentication));
 
-    // Only replace the body when something was hidden, so unaffected responses are written exactly
-    // as before.
+    // Only replace the body when something was removed, so an unchanged body is returned as is.
     return removed ? tree : body;
   }
 
   /**
-   * Permission check per study, cached for the response. With no authentication, restricted fields
-   * are always hidden.
+   * Returns a predicate that asks {@link StudySecurity#canViewRestrictedAnalysisFields} once per
+   * studyId and remembers the answer. With no authentication, it returns false for every studyId.
    */
   private static Predicate<String> canViewStudy(
       StudySecurity studySecurity, Authentication authentication) {
