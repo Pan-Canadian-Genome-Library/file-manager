@@ -18,7 +18,7 @@ public final class RestrictedAnalysisFields {
 
   /**
    * Removes {@link #FIELD_NAMES} in place from every object that belongs to a study for which
-   * {@code canViewStudy} returns false.
+   * {@code canViewRestrictedFields} returns false.
    *
    * <p>An object belongs to a study when it, or an object containing it, has a textual `studyId`
    * field. Objects that belong to no study are left unchanged. Once an object's fields are removed,
@@ -26,21 +26,24 @@ public final class RestrictedAnalysisFields {
    * study.
    *
    * @param tree JSON tree, modified in place
-   * @param canViewStudy returns false for a studyId whose objects should have the fields removed
+   * @param canViewRestrictedFields returns false for a studyId whose objects should have the fields
+   *     removed
    * @return true if any field was removed
    */
-  public static boolean redact(@NonNull JsonNode tree, @NonNull Predicate<String> canViewStudy) {
-    return redact(tree, canViewStudy, false);
+  public static boolean redact(
+      @NonNull JsonNode tree, @NonNull Predicate<String> canViewRestrictedFields) {
+    return redact(tree, canViewRestrictedFields, false);
   }
 
-  private static boolean redact(JsonNode node, Predicate<String> canViewStudy, boolean hidden) {
+  private static boolean redact(
+      JsonNode node, Predicate<String> canViewRestrictedFields, boolean hidden) {
     boolean removed = false;
 
     if (node.isObject()) {
       ObjectNode object = (ObjectNode) node;
       JsonNode studyId = object.get(STUDY_ID);
       if (studyId != null && studyId.isTextual()) {
-        hidden = hidden || !canViewStudy.test(studyId.asText());
+        hidden = hidden || !canViewRestrictedFields.test(studyId.asText());
       }
       if (hidden) {
         for (String fieldName : FIELD_NAMES) {
@@ -50,7 +53,7 @@ public final class RestrictedAnalysisFields {
     }
 
     for (JsonNode child : node) {
-      removed |= redact(child, canViewStudy, hidden);
+      removed |= redact(child, canViewRestrictedFields, hidden);
     }
     return removed;
   }

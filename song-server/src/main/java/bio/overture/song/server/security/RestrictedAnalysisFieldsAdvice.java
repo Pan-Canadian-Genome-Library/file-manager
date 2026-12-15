@@ -67,7 +67,8 @@ public class RestrictedAnalysisFieldsAdvice implements ResponseBodyAdvice<Object
 
     JsonNode tree = objectMapper.valueToTree(body);
     boolean removed =
-        RestrictedAnalysisFields.redact(tree, canViewStudy(studySecurity, authentication));
+        RestrictedAnalysisFields.redact(
+            tree, canViewRestrictedFields(studySecurity, authentication));
 
     // Only replace the body when something was removed, so an unchanged body is returned as is.
     return removed ? tree : body;
@@ -77,7 +78,7 @@ public class RestrictedAnalysisFieldsAdvice implements ResponseBodyAdvice<Object
    * Returns a predicate that asks {@link StudySecurity#canViewRestrictedAnalysisFields} once per
    * studyId and remembers the answer. With no authentication, it returns false for every studyId.
    */
-  private static Predicate<String> canViewStudy(
+  private static Predicate<String> canViewRestrictedFields(
       StudySecurity studySecurity, Authentication authentication) {
     Map<String, Boolean> decisions = new HashMap<>();
     return studyId ->
