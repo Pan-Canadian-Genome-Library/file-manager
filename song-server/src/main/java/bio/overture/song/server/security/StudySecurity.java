@@ -169,12 +169,6 @@ public class StudySecurity {
       decision = unsupportedAuthentication(authentication);
     }
 
-    log.debug(
-        "Restricted analysis fields {} - studyId={} {} reason={}",
-        decision.isGranted() ? "visible" : "hidden",
-        studyId,
-        Requester.describe(authentication),
-        decision.getReason());
     return decision.isGranted();
   }
 
